@@ -6,6 +6,10 @@ printable prescription — using mock data held entirely in the browser.
 
 > This is a user-interface prototype. It is **not** medical software, it does not diagnose,
 > and it must not be used for patient care.
+>
+> **Naming:** the repository and the Android app are called **Adax AI** (`APP_NAME` in
+> `src/lib/brand.ts`); "MedConsult" is the working title that survives in this README, in the
+> `package.json` name (`doctor-app`) and in the `localStorage` key (`medconsult.mockdb.v1`).
 
 ---
 
@@ -114,6 +118,26 @@ src/
 
 Screens never touch storage directly. Everything goes through `mockDb` in `src/mock/db.ts`,
 which is the single seam to replace if a real API is ever added.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+  Router["React Router 7<br/>lazy route chunks (src/router)"] --> Shell["App shell<br/>sidebar, topbar, error boundary (src/app)"]
+  Shell --> Features["Feature screens (src/features)<br/>queue, search, registration, profile, consultation"]
+  Features --> UI["Design-system and clinical components<br/>(src/components)"]
+  Features --> Repo["mockDb repository<br/>(src/mock/db.ts)"]
+  Features --> Draft["Deterministic draft extractor<br/>(src/mock/aiDraft.ts)"]
+  Seed["Seed data (src/mock/*)"] --> Repo
+  Script["Scripted transcripts<br/>(src/mock/transcripts.ts)"] --> Features
+  Repo --> LS[("localStorage<br/>medconsult.mockdb.v1")]
+  Build["vite build -> dist/"] --> Cap["Capacitor Android shell<br/>(android/, WebView)"]
+```
+
+Everything runs in the browser (or in the Android WebView): there is no server component in
+this repository.
 
 ---
 
@@ -375,6 +399,22 @@ Android Studio recreates it automatically when the project is opened.
 
 ---
 
+## Testing / verification
+
+There is no automated test suite. The checks that exist, and that were run on Node.js 22:
+
+```bash
+npm ci
+npm run lint     # oxlint: no warnings or errors
+npm run build    # tsc -b, then vite build into dist/
+```
+
+Both run in CI on every push to `master` and on pull requests
+(`.github/workflows/ci.yml`). The Android/Gradle build is not part of CI. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the checks to run before a pull request.
+
+---
+
 ## Status
 
 Feature-complete as a demonstration. Lint and type-check are clean, the production build
@@ -384,3 +424,9 @@ desktop widths with no console errors or warnings.
 The Android app has been built, installed and exercised on an emulator (Pixel-class phone at
 1080x2400 / 420 dpi and a tablet profile at 1600x2560 / 240 dpi). A signed release APK is
 produced by `./gradlew assembleRelease`. It has not been tested on physical hardware.
+
+---
+
+## License
+
+No license has been chosen yet; all rights reserved by the author until one is added.
